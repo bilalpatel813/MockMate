@@ -9,3 +9,6 @@ Pillow>=11,<13
 google-genai>=1.0,<2
 PyMuPDF>=1.25,<2
 pydantic>=2.10,<3
+gunicorn>=23,<24
+whitenoise>=6.9,<7
+dj-database-url>=2.3,<3

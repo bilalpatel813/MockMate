@@ -4,9 +4,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR.parent / ".env")
+load_dotenv(BASE_DIR / ".env")
 
 
 def env_bool(name, default=False):
@@ -17,7 +18,7 @@ def env_list(name, default=""):
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set")
 DEBUG = env_bool("DJANGO_DEBUG")
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -66,20 +68,29 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # SQLite is an explicit local/test opt-in; deployed installations use PostgreSQL.
-if os.getenv("DATABASE_ENGINE", "postgresql") == "sqlite":
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
-elif os.getenv("DATABASE_ENGINE", "postgresql") == "postgresql":
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("POSTGRES_DB", "mockmate"),
-        "USER": os.getenv("POSTGRES_USER", "mockmate"),
-        "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
-        "HOST": os.getenv("POSTGRES_HOST", "localhost"),
-        "PORT": os.getenv("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": 60,
-    }}
-else:
-    raise ImproperlyConfigured("DATABASE_ENGINE must be postgresql or sqlite")
+
+#if os.getenv("DATABASE_ENGINE", "postgresql") == "sqlite":
+#    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+#elif os.getenv("DATABASE_ENGINE", "postgresql") == "postgresql":
+#    DATABASES = {"default": {
+#        "ENGINE": "django.db.backends.postgresql",
+#        "NAME": os.getenv("POSTGRES_DB", "mockmate"),
+#        "USER": os.getenv("POSTGRES_USER", "mockmate"),
+#        "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+#        "HOST": os.getenv("POSTGRES_HOST", "localhost"),
+#        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+#        "CONN_MAX_AGE": 60,
+#    }}
+#else:
+#    raise ImproperlyConfigured("DATABASE_ENGINE must be postgresql or sqlite")
+
+DATABASES = {
+    "default": dj_database_url.config(
+        env="DATABASE_URL",
+        conn_max_age=60,
+        ssl_require=True,
+    )
+}
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
@@ -94,6 +105,7 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
