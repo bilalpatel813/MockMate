@@ -33,12 +33,11 @@ export function LoginPage() {
           <AuthForm
             mode="login"
             submitLabel="Login"
-            onSubmit={({ email }) => {
-              login(email);
-              navigate("/dashboard");
-            }}
-          />
-
+            onSubmit={async ({ email, password }) => {
+            await login(email, password);
+            navigate("/dashboard");
+             }}
+            />
           <div className="flex items-center justify-between text-xs pt-2 border-t border-violet-100 dark:border-white/10">
             <Link to="/forgot-password" className="text-violet-600 dark:text-violet-400 hover:underline">
               Forgot password?
