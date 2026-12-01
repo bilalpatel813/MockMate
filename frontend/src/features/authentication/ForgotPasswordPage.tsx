@@ -4,16 +4,20 @@ import { Logo } from "../../components/common/Logo";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
-import { authService } from "./authService";
+import { authService, errorMessage } from "./authService";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = authService.requestPasswordReset(email);
-    setStatusMsg(res.message);
+    setError(""); setStatusMsg(""); setBusy(true);
+    try { setStatusMsg(await authService.requestPasswordReset(email)); }
+    catch (err) { setError(errorMessage(err)); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -36,19 +40,17 @@ export function ForgotPasswordPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
           />
-          <Button type="submit" className="w-full">
-            Send Reset Link
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? "Sending..." : "Send Reset Link"}
           </Button>
         </form>
 
         {statusMsg && (
           <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-3 text-xs text-emerald-700 dark:text-emerald-300 space-y-1">
             <p>{statusMsg}</p>
-            <Link to="/reset-password" className="underline font-semibold inline-block">
-              Continue to Reset Password →
-            </Link>
           </div>
         )}
+        {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
 
         <div className="text-xs">
           <Link to="/login" className="text-violet-600 dark:text-violet-400 hover:underline">

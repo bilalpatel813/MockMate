@@ -30,9 +30,9 @@ export function RegisterPage() {
           <AuthForm
             mode="register"
             submitLabel="Create Account"
-            onSubmit={({ name, email }) => {
-              register(name, email);
-              navigate("/dashboard");
+            onSubmit={async ({ email, password }) => {
+              await register(email, password);
+              navigate("/login", { state: { registered: true } });
             }}
           />
 

@@ -23,3 +23,17 @@ export interface UserProfile {
   experience: ExperienceItem[];
   resumeName?: string;
 }
+
+export interface CandidateProfile {
+  id: string;
+  user: string;
+  phone: string;
+  bio: string;
+  education: string;
+  college: string;
+  graduation_year: number | null;
+  skills: string[];
+  experience_level: "fresher" | "experienced";
+  projects: Record<string, unknown>[];
+  profile_image: string | null;
+}

@@ -1,23 +1,18 @@
 import { Card } from "../../components/ui/Card";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 
-const SKILLS = [
-  { name: "Frontend & UI", pct: 80 },
-  { name: "Backend & APIs", pct: 74 },
-  { name: "Problem Solving", pct: 78 },
-];
-
-export function SkillAnalytics() {
+export function SkillAnalytics({ categories }: { categories: { category: string; percentage: number }[] }) {
   return (
     <Card className="space-y-3">
-      <h2 className="text-sm font-bold">Skill Analytics</h2>
-      {SKILLS.map((s) => (
-        <div key={s.name} className="space-y-1">
+      <h2 className="text-sm font-bold">Category Performance</h2>
+      {categories.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">No category scores available yet.</p>}
+      {categories.map((s) => (
+        <div key={s.category} className="space-y-1">
           <div className="flex justify-between text-xs font-semibold">
-            <span>{s.name}</span>
-            <span>{s.pct}%</span>
+            <span>{s.category}</span>
+            <span>{s.percentage}%</span>
           </div>
-          <ProgressBar value={s.pct} />
+          <ProgressBar value={s.percentage} />
         </div>
       ))}
     </Card>

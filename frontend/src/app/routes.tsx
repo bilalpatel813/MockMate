@@ -9,6 +9,7 @@ import { InterviewSetupPage } from "../features/interview/InterviewSetupPage";
 import { InterviewRoom } from "../features/interview/InterviewRoom";
 import { ResultsPage } from "../features/results/ResultsPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { HistoryPage } from "../features/dashboard/HistoryPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
 import { ResumeAnalysis } from "../features/resume/ResumeAnalysis";
 
@@ -34,6 +35,7 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
       <Route
         path="/profile"
         element={

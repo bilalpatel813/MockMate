@@ -3,16 +3,21 @@ import { Card } from "../../components/ui/Card";
 export function TextAnswer({
   value,
   onChange,
+  disabled = false,
   placeholder = "Type your structured answer here...",
 }: {
   value: string;
   onChange: (val: string) => void;
+  disabled?: boolean;
   placeholder?: string;
 }) {
   return (
     <Card>
       <textarea
+        aria-label="Your answer"
         rows={5}
+        maxLength={20000}
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

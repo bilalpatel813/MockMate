@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../../components/common/Logo";
 import { ThemeToggle } from "../../components/common/ThemeToggle";
 import { Card } from "../../components/ui/Card";
@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   return (
@@ -26,6 +27,8 @@ export function LoginPage() {
               Sign in to access your dashboard, interview history, and reports.
             </p>
           </div>
+
+          {location.state?.registered && <p role="status" className="text-sm text-emerald-600">Account created. Please sign in.</p>}
 
           <AuthForm
             mode="login"

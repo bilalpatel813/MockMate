@@ -14,6 +14,7 @@ export function StrengthsAndWeaknesses({
           Key Strengths
         </h3>
         <ul className="list-disc pl-4 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+          {strengths.length === 0 && <li>No strengths provided.</li>}
           {strengths.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -25,6 +26,7 @@ export function StrengthsAndWeaknesses({
           Areas to Improve
         </h3>
         <ul className="list-disc pl-4 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+          {weaknesses.length === 0 && <li>No areas for improvement provided.</li>}
           {weaknesses.map((w) => (
             <li key={w}>{w}</li>
           ))}

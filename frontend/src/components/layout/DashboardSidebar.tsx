@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FileCheck2,
@@ -10,6 +10,7 @@ import {
 import { Logo } from "../common/Logo";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { useAuth } from "../../hooks/useAuth";
+import { errorMessage } from "../../features/authentication/authService";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -22,10 +23,20 @@ export function DashboardSidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
+  const handleLogout = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await logout();
+      navigate("/");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -60,14 +71,15 @@ export function DashboardSidebar() {
         </nav>
       </div>
 
-      <button
+      <div><button
         type="button"
         onClick={handleLogout}
+        disabled={busy}
         className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
       >
         <LogOut className="h-4 w-4" />
         <span>Logout</span>
-      </button>
+      </button>{error && <p role="alert" className="text-xs text-rose-600">Logout failed: {error}</p>}</div>
     </aside>
   );
 }

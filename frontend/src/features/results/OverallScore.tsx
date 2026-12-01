@@ -8,7 +8,7 @@ export function OverallScore({ score, role }: { score: number; role: string }) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-            Overall Readiness
+            Overall Score
           </p>
           <h2 className="text-lg font-extrabold">{role}</h2>
         </div>

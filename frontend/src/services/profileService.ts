@@ -1,44 +1,22 @@
-import type { UserProfile } from "../types/profile";
+import { api } from "../lib/api";
+import type { CandidateProfile } from "../types/profile";
 
-const PROFILE_KEY = "mockmate_profile_v1";
-
-const DEFAULT_PROFILE: UserProfile = {
-  fullName: "Candidate",
-  headline: "Computer Science Student · Full-Stack & AI",
-  location: "Mumbai, Maharashtra",
-  bio: "Practicing structured technical interviews, system design basics, and problem solving.",
-  skills: ["TypeScript", "React", "Python", "SQL", "REST APIs"],
-  education: [
-    {
-      id: "edu-1",
-      degree: "B.Sc. in Computer Science",
-      institution: "University / College",
-      year: "2024 - 2027",
-    },
-  ],
-  experience: [
-    {
-      id: "exp-1",
-      title: "Software & Web Projects",
-      company: "Academic & Personal Builds",
-      duration: "2025 - Present",
-      summary: "Built full-stack web apps, database schemas, and interactive UI workflows.",
-    },
-  ],
-  resumeName: "resume_draft.pdf",
-};
+export type ProfileUpdate = Partial<Pick<CandidateProfile, "phone" | "bio" | "education" | "college" | "graduation_year" | "skills" | "experience_level" | "projects">>;
 
 export const profileService = {
-  getProfile(): UserProfile {
-    try {
-      const raw = localStorage.getItem(PROFILE_KEY);
-      return raw ? (JSON.parse(raw) as UserProfile) : DEFAULT_PROFILE;
-    } catch {
-      return DEFAULT_PROFILE;
-    }
+  async getProfile() {
+    return (await api.get<CandidateProfile>("/profiles/me/")).data;
   },
-  saveProfile(profile: UserProfile): UserProfile {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-    return profile;
+  async saveProfile(profile: ProfileUpdate) {
+    return (await api.patch<CandidateProfile>("/profiles/me/", profile)).data;
+  },
+  async setImage(file: File | null) {
+    if (!file) return (await api.patch<CandidateProfile>("/profiles/me/", { profile_image: null })).data;
+    const form = new FormData();
+    form.append("profile_image", file);
+    return (await api.patch<CandidateProfile>("/profiles/me/", form)).data;
+  },
+  async getImage() {
+    return (await api.get<Blob>("/profiles/me/image/", { responseType: "blob" })).data;
   },
 };
