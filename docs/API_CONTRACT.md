@@ -1,6 +1,6 @@
 # API Contract
 
-The live OpenAPI schema is at `GET /api/schema/`, Swagger UI is at `GET /api/docs/`, and a snapshot is in `docs/openapi.yaml`. These documentation endpoints use drf-spectacular's native format. Django admin is not part of the REST contract.
+The live OpenAPI schema is at `GET /api/schema/`, Swagger UI is at `GET /api/docs/`, and a generated snapshot is in `docs/openapi.yaml`. These documentation endpoints use drf-spectacular's native format. Django admin is not part of the REST contract.
 
 ## Conventions
 
@@ -65,4 +65,60 @@ Statuses are `pending`, `processing`, `completed`, and `failed`. Because process
 
 Analysis sends the extracted resume text to Google Gemini. The application instructs Gemini to treat that text as untrusted, validates its JSON with Pydantic, and rejects candidate facts that are not literal excerpts of the extracted text. Suggestions are not candidate facts. Literal matching cannot verify the context or truth of an excerpt, so AI output should be reviewed. Uploaded files are immutable through this API; no list, download, update, or delete endpoint is included in this subtask.
 
-Future resources must enforce ownership on list, create and detail operations. Do not expose MCQ answer keys to candidates. Future domain endpoints and enums will be documented as implemented.
+## Interviews
+
+All interview endpoints require a bearer token. An interview is scoped to its owner; a valid UUID belonging to another user or an absent interview returns 404. The optional resume must belong to the caller; a nonexistent or another user's resume is rejected as a 400 validation error at creation. There is no interview list, update, or delete endpoint.
+
+| Method and path | Request | Result |
+| --- | --- | --- |
+| `POST /api/interviews/` | Interview configuration as JSON | HTTP 201, interview in `DRAFT` with `NOT_STARTED` generation and zero questions |
+| `GET /api/interviews/{id}/` | None | HTTP 200, interview configuration and state |
+| `POST /api/interviews/{id}/generate/` | No body | HTTP 200, current interview state after a synchronous generation attempt, or the existing state when already ready or actively generating |
+| `GET /api/interviews/{id}/preview/` | None | HTTP 200, same interview representation as detail; does not return questions |
+| `POST /api/interviews/{id}/start/` | No body | HTTP 200, starts a ready interview with its full question count; repeating while `IN_PROGRESS` returns its current state |
+| `GET /api/interviews/{id}/questions/` | None | HTTP 200, the first question by order, only while `IN_PROGRESS` |
+
+Create fields and accepted values (case-sensitive):
+
+| Field | Values and validation |
+| --- | --- |
+| `resume` | Optional owned resume UUID or null; defaults to null. A completed analysis is not required. |
+| `role` | Required: `Python Developer`, `Java Developer`, `Frontend Developer`, `Backend Developer`, `Full Stack Developer`, `Data Analyst`, `Machine Learning Engineer`, `Custom` |
+| `custom_role` | Optional string, at most 120 characters; trimmed. Required and nonblank for `Custom`; must be blank or omitted for other roles. |
+| `experience_level` | Required: `FRESHER`, `STUDENT`, `0-1`, `1-3`, `3+` |
+| `interview_mode` | Required: `MCQ`, `TEXT` |
+| `category` | Required: `TECHNICAL`, `HR`, `MIXED` |
+| `difficulty` | Required: `BEGINNER`, `INTERMEDIATE`, `ADVANCED` |
+| `total_questions` | Required: `5`, `10`, or `15` |
+
+Example create request:
+
+```json
+{"role":"Python Developer","experience_level":"FRESHER","interview_mode":"MCQ","category":"TECHNICAL","difficulty":"BEGINNER","total_questions":5}
+```
+
+Example HTTP 201 response (UUID and timestamps are illustrative):
+
+```json
+{"data":{"id":"123e4567-e89b-12d3-a456-426614174000","resume":null,"role":"Python Developer","custom_role":"","experience_level":"FRESHER","interview_mode":"MCQ","category":"TECHNICAL","difficulty":"BEGINNER","total_questions":5,"status":"DRAFT","generation_status":"NOT_STARTED","generation_error":"","started_at":null,"completed_at":null,"question_count":0}}
+```
+
+Interview `status` values are `DRAFT`, `GENERATING`, `READY`, `IN_PROGRESS`, and `COMPLETED`. Generation status values are `NOT_STARTED`, `PROCESSING`, `COMPLETED`, and `FAILED`. Generation normally moves `DRAFT` to `GENERATING` and then `READY`; a failed attempt returns to `DRAFT` with generation status `FAILED`. `generation_error` is empty on success or before an error; failure values are `not_configured`, `invalid_response`, `timeout`, `quota_exceeded`, `provider_error`, and `persistence_error`. A failure can still return HTTP 200, so inspect the state and error rather than HTTP status alone. Retry with `POST /generate/`. An already `READY` interview is returned without regenerating; an active non-stale attempt is returned as-is. A stale attempt can be retried after the larger of 120 seconds or twice `GEMINI_TIMEOUT_SECONDS` plus 30 seconds. A superseded attempt cannot overwrite a newer attempt.
+
+Generation sends the interview configuration, selected profile fields and, when available, selected fields from a completed owned resume analysis to Google Gemini. Resume text and incomplete analyses are not sent by this operation. The prompt treats candidate content as untrusted; generated JSON is validated for the requested count and mode, distinct questions, valid options and other constraints. This validation is not a guarantee of factual correctness, privacy, or the absence of every possible answer disclosure in generated text.
+
+Example candidate question response after starting an MCQ interview:
+
+```json
+{"data":{"question":{"id":"123e4567-e89b-12d3-a456-426614174001","question_text":"Which type is immutable in Python?","question_type":"MCQ","options":[{"id":"A","text":"list"},{"id":"B","text":"tuple"}],"max_score":10,"order":1}}}
+```
+
+`TEXT` questions have `question_type` `TEXT` and an empty `options` array. The candidate serializer omits `correct_answer`, `expected_concepts`, and `evaluation_criteria`. The questions endpoint always returns the first question; answer submission and question progression are not implemented.
+
+Invalid configuration returns HTTP 400 in the standard error envelope. A state conflict returns HTTP 409 with code `invalid_interview_state`, for example:
+
+```json
+{"error":{"code":"invalid_interview_state","details":{"detail":"Interview must have all generated questions before it can start."}}}
+```
+
+Conflicts also occur when generating after the interview has started, when questions already exist in a non-ready state, when requesting a question before start, or when no question is available. Missing or invalid credentials return 401. Malformed UUID paths may be rejected by Django routing outside the standardized API error envelope. There is no implemented completion, answer evaluation, report, or history flow; `COMPLETED` is a defined state, not a transition exposed by these endpoints.

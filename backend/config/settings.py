@@ -39,8 +39,6 @@ INSTALLED_APPS = [
     "resumes",
     "interviews",
     "questions",
-    "evaluations",
-    "reports",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -135,6 +133,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ResumeProcessingStatus": "resumes.models.ProcessingStatus",
         "InterviewMode": "interviews.models.InterviewMode",
+        "InterviewExperienceLevel": "interviews.models.ExperienceLevel",
+        "ProfileExperienceLevel": "profiles.models.CandidateProfile.ExperienceLevel",
     },
 }
 LOGGING = {

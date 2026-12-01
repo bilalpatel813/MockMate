@@ -175,6 +175,227 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
           description: ''
+  /api/interviews/:
+    post:
+      operationId: interviews_create
+      tags:
+      - interviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InterviewCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InterviewCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/:
+    get:
+      operationId: interviews_retrieve
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/generate/:
+    post:
+      operationId: interviews_generate_create
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/preview/:
+    get:
+      operationId: interviews_preview_retrieve
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/questions/:
+    get:
+      operationId: interviews_questions_retrieve
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentQuestionResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/start/:
+    post:
+      operationId: interviews_start_create
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
   /api/profiles/me/:
     get:
       operationId: profiles_me_retrieve
@@ -325,7 +546,7 @@ components:
           nullable: true
         skills: {}
         experience_level:
-          $ref: '#/components/schemas/ExperienceLevelEnum'
+          $ref: '#/components/schemas/ProfileExperienceLevel'
         projects: {}
         profile_image:
           type: string
@@ -336,14 +557,236 @@ components:
       - id
       - profile_image
       - user
-    ExperienceLevelEnum:
+    CandidateQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        question_text:
+          type: string
+          readOnly: true
+        question_type:
+          allOf:
+          - $ref: '#/components/schemas/QuestionTypeEnum'
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+          readOnly: true
+        max_score:
+          type: integer
+          readOnly: true
+        order:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - max_score
+      - options
+      - order
+      - question_text
+      - question_type
+    CategoryEnum:
       enum:
-      - fresher
-      - experienced
+      - TECHNICAL
+      - HR
+      - MIXED
       type: string
       description: |-
-        * `fresher` - Fresher
-        * `experienced` - Experienced
+        * `TECHNICAL` - Technical
+        * `HR` - HR
+        * `MIXED` - Mixed
+    CurrentQuestionData:
+      type: object
+      properties:
+        question:
+          $ref: '#/components/schemas/CandidateQuestion'
+      required:
+      - question
+    CurrentQuestionResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CurrentQuestionData'
+      required:
+      - data
+    DifficultyEnum:
+      enum:
+      - BEGINNER
+      - INTERMEDIATE
+      - ADVANCED
+      type: string
+      description: |-
+        * `BEGINNER` - Beginner
+        * `INTERMEDIATE` - Intermediate
+        * `ADVANCED` - Advanced
+    GenerationStatusEnum:
+      enum:
+      - NOT_STARTED
+      - PROCESSING
+      - COMPLETED
+      - FAILED
+      type: string
+      description: |-
+        * `NOT_STARTED` - Not started
+        * `PROCESSING` - Processing
+        * `COMPLETED` - Completed
+        * `FAILED` - Failed
+    Interview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        resume:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        custom_role:
+          type: string
+          readOnly: true
+        experience_level:
+          allOf:
+          - $ref: '#/components/schemas/InterviewExperienceLevel'
+          readOnly: true
+        interview_mode:
+          allOf:
+          - $ref: '#/components/schemas/InterviewMode'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        difficulty:
+          allOf:
+          - $ref: '#/components/schemas/DifficultyEnum'
+          readOnly: true
+        total_questions:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        generation_status:
+          allOf:
+          - $ref: '#/components/schemas/GenerationStatusEnum'
+          readOnly: true
+        generation_error:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        question_count:
+          type: integer
+          readOnly: true
+      required:
+      - category
+      - completed_at
+      - custom_role
+      - difficulty
+      - experience_level
+      - generation_error
+      - generation_status
+      - id
+      - interview_mode
+      - question_count
+      - resume
+      - role
+      - started_at
+      - status
+      - total_questions
+    InterviewCreate:
+      type: object
+      properties:
+        resume:
+          type: string
+          format: uuid
+          nullable: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        custom_role:
+          type: string
+          maxLength: 120
+        experience_level:
+          $ref: '#/components/schemas/InterviewExperienceLevel'
+        interview_mode:
+          $ref: '#/components/schemas/InterviewMode'
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        difficulty:
+          $ref: '#/components/schemas/DifficultyEnum'
+        total_questions:
+          $ref: '#/components/schemas/TotalQuestionsEnum'
+      required:
+      - category
+      - difficulty
+      - experience_level
+      - interview_mode
+      - role
+      - total_questions
+    InterviewError:
+      type: object
+      properties:
+        code:
+          type: string
+        details: {}
+      required:
+      - code
+      - details
+    InterviewErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/InterviewError'
+      required:
+      - error
+    InterviewExperienceLevel:
+      enum:
+      - FRESHER
+      - STUDENT
+      - 0-1
+      - 1-3
+      - 3+
+      type: string
+      description: |-
+        * `FRESHER` - Fresher
+        * `STUDENT` - Student
+        * `0-1` - 0-1 years
+        * `1-3` - 1-3 years
+        * `3+` - 3+ years
+    InterviewMode:
+      enum:
+      - MCQ
+      - TEXT
+      type: string
+      description: |-
+        * `MCQ` - MCQ
+        * `TEXT` - Text
+    InterviewResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Interview'
+      required:
+      - data
     Login:
       type: object
       properties:
@@ -431,13 +874,21 @@ components:
           nullable: true
         skills: {}
         experience_level:
-          $ref: '#/components/schemas/ExperienceLevelEnum'
+          $ref: '#/components/schemas/ProfileExperienceLevel'
         projects: {}
         profile_image:
           type: string
           format: uri
           writeOnly: true
           nullable: true
+    ProfileExperienceLevel:
+      enum:
+      - fresher
+      - experienced
+      type: string
+      description: |-
+        * `fresher` - Fresher
+        * `experienced` - Experienced
     ProfileResponse:
       type: object
       properties:
@@ -445,6 +896,26 @@ components:
           $ref: '#/components/schemas/CandidateProfileResponse'
       required:
       - data
+    QuestionOption:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - text
+    QuestionTypeEnum:
+      enum:
+      - MCQ
+      - TEXT
+      type: string
+      description: |-
+        * `MCQ` - MCQ
+        * `TEXT` - TEXT
     Refresh:
       type: object
       properties:
@@ -564,6 +1035,40 @@ components:
           writeOnly: true
       required:
       - file
+    RoleEnum:
+      enum:
+      - Python Developer
+      - Java Developer
+      - Frontend Developer
+      - Backend Developer
+      - Full Stack Developer
+      - Data Analyst
+      - Machine Learning Engineer
+      - Custom
+      type: string
+      description: |-
+        * `Python Developer` - Python Developer
+        * `Java Developer` - Java Developer
+        * `Frontend Developer` - Frontend Developer
+        * `Backend Developer` - Backend Developer
+        * `Full Stack Developer` - Full Stack Developer
+        * `Data Analyst` - Data Analyst
+        * `Machine Learning Engineer` - Machine Learning Engineer
+        * `Custom` - Custom
+    StatusEnum:
+      enum:
+      - DRAFT
+      - GENERATING
+      - READY
+      - IN_PROGRESS
+      - COMPLETED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `GENERATING` - Generating
+        * `READY` - Ready
+        * `IN_PROGRESS` - In progress
+        * `COMPLETED` - Completed
     TokenPair:
       type: object
       properties:
@@ -581,6 +1086,16 @@ components:
           $ref: '#/components/schemas/TokenPair'
       required:
       - data
+    TotalQuestionsEnum:
+      enum:
+      - 5
+      - 10
+      - 15
+      type: integer
+      description: |-
+        * `5` - 5
+        * `10` - 10
+        * `15` - 15
     User:
       type: object
       properties:
