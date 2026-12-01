@@ -76,3 +76,16 @@ class Interview(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(total_questions__in=[5, 10, 15]), name="interview_valid_question_count")]
+
+
+class InterviewReport(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    interview = models.OneToOneField(Interview, on_delete=models.CASCADE, related_name="report")
+    overall_score = models.DecimalField(max_digits=8, decimal_places=2)
+    maximum_score = models.DecimalField(max_digits=8, decimal_places=2)
+    performance_level = models.CharField(max_length=30)
+    category_scores = models.JSONField(default=dict)
+    strengths = models.JSONField(default=list)
+    weaknesses = models.JSONField(default=list)
+    recommendations = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)

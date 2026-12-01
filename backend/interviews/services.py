@@ -2,9 +2,11 @@ import json
 import logging
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 import httpx
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 from google.genai.errors import APIError
@@ -16,7 +18,7 @@ from ai.response_parser import InvalidAIResponse
 from profiles.models import CandidateProfile
 from questions.models import Question
 from resumes.models import ProcessingStatus, ResumeAnalysis
-from .models import GenerationStatus, Interview, InterviewStatus
+from .models import GenerationStatus, Interview, InterviewMode, InterviewReport, InterviewStatus
 
 logger = logging.getLogger(__name__)
 
@@ -139,3 +141,69 @@ def start_interview(interview_id, user):
         interview.started_at = timezone.now()
         interview.save(update_fields=["status", "started_at"])
         return interview
+
+
+def complete_interview(interview_id, user):
+    with transaction.atomic():
+        interview = Interview.objects.select_for_update().get(pk=interview_id, user=user)
+        report = InterviewReport.objects.filter(interview=interview).first()
+        if report and interview.status == InterviewStatus.COMPLETED:
+            return report
+        if report or interview.status != InterviewStatus.IN_PROGRESS:
+            raise InterviewConflict("Interview must be in progress and not already reported.")
+        questions = list(interview.questions.select_related("answer__evaluation").order_by("order"))
+        if len(questions) != interview.total_questions:
+            raise InterviewConflict("All configured questions must be available.")
+        score, maximum = Decimal(0), Decimal(0)
+        feedback = {name: [] for name in ("strengths", "weaknesses", "recommendations")}
+        missed = []
+        for question in questions:
+            try:
+                answer = question.answer
+                evaluation = answer.evaluation
+            except ObjectDoesNotExist as exc:
+                raise InterviewConflict("Every question must have an evaluated answer.") from exc
+            awarded = evaluation.score
+            if not awarded.is_finite() or awarded < 0 or awarded > question.max_score:
+                raise InterviewConflict("An evaluation has an invalid score.")
+            if question.question_type == InterviewMode.MCQ:
+                valid_options = [option.get("id") for option in question.options if isinstance(option, dict)]
+                if (answer.text not in valid_options or question.correct_answer not in valid_options
+                        or awarded != (question.max_score if answer.text == question.correct_answer else 0)):
+                    raise InterviewConflict("An MCQ evaluation does not match its answer key.")
+                if not awarded:
+                    missed.append(question)
+                name = "strengths" if awarded else "weaknesses"
+                if not getattr(evaluation, name):
+                    feedback[name].append(f"Question {question.order}: {'correct' if awarded else 'incorrect'} answer.")
+            elif question.question_type != InterviewMode.TEXT:
+                raise InterviewConflict("Unsupported question type.")
+            score += awarded
+            maximum += question.max_score
+            for name in feedback:
+                values = getattr(evaluation, name)
+                if not isinstance(values, list) or any(not isinstance(item, str) or not item.strip() for item in values):
+                    raise InterviewConflict("An evaluation has invalid feedback.")
+                for item in values:
+                    if item not in feedback[name]:
+                        feedback[name].append(item)
+        if not maximum:
+            raise InterviewConflict("The maximum score must be positive.")
+        for question in missed:
+            if not question.answer.evaluation.recommendations:
+                concepts = [item for item in question.expected_concepts if isinstance(item, str) and item.strip()]
+                topic = ", ".join(concepts[:3]) if concepts else f"the topic of question {question.order}"
+                feedback["recommendations"].append(f"Review {topic} and practice a similar question.")
+        if feedback["weaknesses"] and not feedback["recommendations"]:
+            feedback["recommendations"].append("Practice the areas identified in your weaknesses and review the relevant concepts.")
+        percentage = score * 100 / maximum
+        level = "EXCELLENT" if percentage >= 80 else "GOOD" if percentage >= 60 else "NEEDS_IMPROVEMENT"
+        report = InterviewReport.objects.create(
+            interview=interview, overall_score=score, maximum_score=maximum, performance_level=level,
+            category_scores={interview.category: {"score": float(score), "maximum_score": float(maximum),
+                                                   "percentage": float(round(percentage, 2))}}, **feedback,
+        )
+        interview.status = InterviewStatus.COMPLETED
+        interview.completed_at = timezone.now()
+        interview.save(update_fields=["status", "completed_at"])
+        return report

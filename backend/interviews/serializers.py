@@ -1,7 +1,8 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from resumes.models import Resume
-from .models import Interview, Role
+from .models import Interview, InterviewReport, Role
 
 
 class InterviewCreateSerializer(serializers.ModelSerializer):
@@ -50,3 +51,17 @@ class CandidateQuestionSerializer(serializers.Serializer):
     options = QuestionOptionSerializer(many=True, read_only=True)
     max_score = serializers.IntegerField(read_only=True)
     order = serializers.IntegerField(read_only=True)
+
+
+class InterviewReportSerializer(serializers.ModelSerializer):
+    percentage = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InterviewReport
+        fields = ("id", "interview", "overall_score", "maximum_score", "percentage", "performance_level",
+                  "category_scores", "strengths", "weaknesses", "recommendations", "created_at")
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.FloatField())
+    def get_percentage(self, obj):
+        return float(round(obj.overall_score * 100 / obj.maximum_score, 2))

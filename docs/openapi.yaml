@@ -246,6 +246,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/InterviewErrorResponse'
           description: ''
+  /api/interviews/{interview_id}/answers/:
+    post:
+      operationId: interviews_answers_create
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnswerSubmission'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnswerSubmission'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerResponse'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnswerResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/{interview_id}/complete/:
+    post:
+      operationId: interviews_complete_create
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewReportResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
   /api/interviews/{interview_id}/generate/:
     post:
       operationId: interviews_generate_create
@@ -357,6 +465,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/InterviewErrorResponse'
           description: ''
+  /api/interviews/{interview_id}/results/:
+    get:
+      operationId: interviews_results_retrieve
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewReportResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
   /api/interviews/{interview_id}/start/:
     post:
       operationId: interviews_start_create
@@ -395,6 +542,125 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InterviewErrorResponse'
+          description: ''
+  /api/interviews/history/:
+    get:
+      operationId: interviews_history_retrieve
+      description: |-
+        List all owned interviews, filtered by exact role, mode, difficulty and status.
+
+        The optional date is an exact completed_at calendar date in Django's
+        configured/current time zone, in ISO YYYY-MM-DD form, not creation date.
+        Undated interviews appear only without a date filter. Order is completed_at
+        descending, nulls last, then pk descending; pages start at 1, default to
+        20 items, and page_size is limited to 100. Out-of-range pages are empty.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        description: Exact completed_at date in the configured time zone (YYYY-MM-DD).
+      - in: query
+        name: difficulty
+        schema:
+          enum:
+          - BEGINNER
+          - INTERMEDIATE
+          - ADVANCED
+          type: string
+          minLength: 1
+        description: |-
+          * `BEGINNER` - Beginner
+          * `INTERMEDIATE` - Intermediate
+          * `ADVANCED` - Advanced
+      - in: query
+        name: mode
+        schema:
+          enum:
+          - MCQ
+          - TEXT
+          type: string
+          minLength: 1
+        description: |-
+          * `MCQ` - MCQ
+          * `TEXT` - Text
+      - in: query
+        name: page
+        schema:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          default: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+      - in: query
+        name: role
+        schema:
+          enum:
+          - Python Developer
+          - Java Developer
+          - Frontend Developer
+          - Backend Developer
+          - Full Stack Developer
+          - Data Analyst
+          - Machine Learning Engineer
+          - Custom
+          type: string
+          minLength: 1
+        description: |-
+          * `Python Developer` - Python Developer
+          * `Java Developer` - Java Developer
+          * `Frontend Developer` - Frontend Developer
+          * `Backend Developer` - Backend Developer
+          * `Full Stack Developer` - Full Stack Developer
+          * `Data Analyst` - Data Analyst
+          * `Machine Learning Engineer` - Machine Learning Engineer
+          * `Custom` - Custom
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - GENERATING
+          - READY
+          - IN_PROGRESS
+          - COMPLETED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `GENERATING` - Generating
+          * `READY` - Ready
+          * `IN_PROGRESS` - In progress
+          * `COMPLETED` - Completed
+      tags:
+      - interviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewHistoryResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsErrorResponse'
           description: ''
   /api/profiles/me/:
     get:
@@ -448,6 +714,37 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/reports/dashboard/:
+    get:
+      operationId: reports_dashboard_retrieve
+      description: |-
+        Summarize owned COMPLETED interviews with reports, using completed_at.
+
+        Percent scores are score / maximum_score * 100, rounded to two decimals.
+        Average and best use valid individual percentages; latest is the newest
+        interview's percentage (possibly null). Category percentages use summed
+        scores / summed maximums for the matching interview.category JSON entry.
+        Missing or invalid scores and nonpositive maxima yield null or are omitted
+        from aggregates. Progression is oldest first; recent is newest first,
+        limited to five. Both put null completed_at last and break ties by pk.
+        If an interview has multiple reports, the newest by created_at then pk wins.
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsErrorResponse'
           description: ''
   /api/resumes/{resume_id}/analysis/:
     get:
@@ -516,6 +813,62 @@ paths:
           description: ''
 components:
   schemas:
+    AnalyticsError:
+      type: object
+      properties:
+        code:
+          type: string
+        details: {}
+      required:
+      - code
+      - details
+    AnalyticsErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/AnalyticsError'
+      required:
+      - error
+    Answer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        question_id:
+          type: string
+          format: uuid
+          readOnly: true
+        text:
+          type: string
+        evaluation:
+          allOf:
+          - $ref: '#/components/schemas/Evaluation'
+          readOnly: true
+      required:
+      - evaluation
+      - id
+      - question_id
+      - text
+    AnswerResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Answer'
+      required:
+      - data
+    AnswerSubmission:
+      type: object
+      properties:
+        question_id:
+          type: string
+          format: uuid
+        answer:
+          type: string
+          maxLength: 20000
+      required:
+      - answer
+      - question_id
     CandidateProfileResponse:
       type: object
       properties:
@@ -599,11 +952,32 @@ components:
         * `TECHNICAL` - Technical
         * `HR` - HR
         * `MIXED` - Mixed
+    CategoryPerformance:
+      type: object
+      properties:
+        category:
+          type: string
+        score:
+          type: number
+          format: double
+        maximum_score:
+          type: number
+          format: double
+        percentage:
+          type: number
+          format: double
+      required:
+      - category
+      - maximum_score
+      - percentage
+      - score
     CurrentQuestionData:
       type: object
       properties:
         question:
-          $ref: '#/components/schemas/CandidateQuestion'
+          allOf:
+          - $ref: '#/components/schemas/CandidateQuestion'
+          nullable: true
       required:
       - question
     CurrentQuestionResponse:
@@ -611,6 +985,50 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/CurrentQuestionData'
+      required:
+      - data
+    Dashboard:
+      type: object
+      properties:
+        total_completed_interviews:
+          type: integer
+        average_score:
+          type: number
+          format: double
+          nullable: true
+        highest_score:
+          type: number
+          format: double
+          nullable: true
+        latest_score:
+          type: number
+          format: double
+          nullable: true
+        category_performance:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryPerformance'
+        score_progression:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreInterview'
+        recent_interviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreInterview'
+      required:
+      - average_score
+      - category_performance
+      - highest_score
+      - latest_score
+      - recent_interviews
+      - score_progression
+      - total_completed_interviews
+    DashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Dashboard'
       required:
       - data
     DifficultyEnum:
@@ -623,6 +1041,18 @@ components:
         * `BEGINNER` - Beginner
         * `INTERMEDIATE` - Intermediate
         * `ADVANCED` - Advanced
+    Evaluation:
+      type: object
+      properties:
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        strengths: {}
+        weaknesses: {}
+        recommendations: {}
+      required:
+      - score
     GenerationStatusEnum:
       enum:
       - NOT_STARTED
@@ -635,6 +1065,77 @@ components:
         * `PROCESSING` - Processing
         * `COMPLETED` - Completed
         * `FAILED` - Failed
+    History:
+      type: object
+      properties:
+        interviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryInterview'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+      - interviews
+      - page
+      - page_size
+      - total
+      - total_pages
+    HistoryInterview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        custom_role:
+          type: string
+          readOnly: true
+        interview_mode:
+          allOf:
+          - $ref: '#/components/schemas/InterviewMode'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        difficulty:
+          allOf:
+          - $ref: '#/components/schemas/DifficultyEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - category
+      - completed_at
+      - custom_role
+      - difficulty
+      - id
+      - interview_mode
+      - role
+      - started_at
+      - status
     Interview:
       type: object
       properties:
@@ -772,6 +1273,13 @@ components:
         * `0-1` - 0-1 years
         * `1-3` - 1-3 years
         * `3+` - 3+ years
+    InterviewHistoryResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/History'
+      required:
+      - data
     InterviewMode:
       enum:
       - MCQ
@@ -780,6 +1288,65 @@ components:
       description: |-
         * `MCQ` - MCQ
         * `TEXT` - Text
+    InterviewReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        interview:
+          type: string
+          format: uuid
+          readOnly: true
+        overall_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        maximum_score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        percentage:
+          type: number
+          format: double
+          readOnly: true
+        performance_level:
+          type: string
+          readOnly: true
+        category_scores:
+          readOnly: true
+        strengths:
+          readOnly: true
+        weaknesses:
+          readOnly: true
+        recommendations:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category_scores
+      - created_at
+      - id
+      - interview
+      - maximum_score
+      - overall_score
+      - percentage
+      - performance_level
+      - recommendations
+      - strengths
+      - weaknesses
+    InterviewReportResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/InterviewReport'
+      required:
+      - data
     InterviewResponse:
       type: object
       properties:
@@ -1055,6 +1622,62 @@ components:
         * `Data Analyst` - Data Analyst
         * `Machine Learning Engineer` - Machine Learning Engineer
         * `Custom` - Custom
+    ScoreInterview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        custom_role:
+          type: string
+          readOnly: true
+        interview_mode:
+          allOf:
+          - $ref: '#/components/schemas/InterviewMode'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        difficulty:
+          allOf:
+          - $ref: '#/components/schemas/DifficultyEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        percentage:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+      required:
+      - category
+      - completed_at
+      - custom_role
+      - difficulty
+      - id
+      - interview_mode
+      - percentage
+      - role
+      - started_at
+      - status
     StatusEnum:
       enum:
       - DRAFT

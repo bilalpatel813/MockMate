@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "resumes",
     "interviews",
     "questions",
+    "answers",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
