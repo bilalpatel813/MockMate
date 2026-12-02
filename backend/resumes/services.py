@@ -108,8 +108,19 @@ def process_resume(resume_id, user):
     except (TimeoutError, httpx.TimeoutException):
         result, error = None, "timeout"
     except APIError as exc:
+        logger.error(
+          "Gemini API failure: code=%s, error=%s",
+           exc.code,
+           str(exc)[:1500],
+        )
+
         result = None
-        error = "quota_exceeded" if exc.code == 429 else "timeout" if exc.code in (408, 504) else "provider_error"
+
+        error = (
+           "quota_exceeded" if exc.code == 429
+            else "timeout" if exc.code in (408, 504)
+            else "provider_error"
+         )
     except Exception as exc:
         # Do not log provider messages, response bodies, resume text, or credentials.
         logger.warning("Resume analysis failed: %s", type(exc).__name__)
