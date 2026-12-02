@@ -86,18 +86,33 @@ def generate_interview(interview_id, user):
 
     try:
         generated = generate_questions(candidate_context(interview), interview.total_questions, interview.interview_mode)
-        error = ""
-    except GeminiNotConfigured:
+        error = ""    except GeminiNotConfigured:
+        logger.exception("Gemini API key is not configured")
         generated, error = None, "not_configured"
+
     except InvalidAIResponse:
+        logger.exception("Gemini returned an invalid question response")
         generated, error = None, "invalid_response"
+
     except (TimeoutError, httpx.TimeoutException):
+        logger.exception("Gemini request timed out")
         generated, error = None, "timeout"
+
     except APIError as exc:
+        logger.exception(
+            "Gemini API error: code=%s, message=%s",
+            getattr(exc, "code", None),
+            str(exc)
+        )
         generated = None
-        error = "quota_exceeded" if exc.code == 429 else "timeout" if exc.code in (408, 504) else "provider_error"
-    except Exception as exc:
-        logger.warning("Question generation failed: %s", type(exc).__name__)
+        error = (
+            "quota_exceeded" if exc.code == 429
+            else "timeout" if exc.code in (408, 504)
+            else "provider_error"
+        )
+
+    except Exception:
+        logger.exception("Unexpected question generation error")
         generated, error = None, "provider_error"
 
     try:
