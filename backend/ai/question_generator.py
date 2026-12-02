@@ -100,7 +100,12 @@ class GeneratedQuestions(BaseModel):
 
 def generate_questions(context, count, mode):
     try:
-        raw = generate_structured_json(context, SYSTEM_PROMPT, GeneratedQuestions)
+        raw = generate_structured_json(
+            context,
+            SYSTEM_PROMPT,
+            GeneratedQuestions,
+            response_json_schema=GEMINI_QUESTION_SCHEMA
+        )
         result = GeneratedQuestions.model_validate_json(raw)
         if len(result.questions) != count or any(q.question_type != mode for q in result.questions):
             raise ValueError("Question count or type does not match configuration")
