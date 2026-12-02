@@ -7,6 +7,53 @@ from .gemini_client import generate_structured_json
 from .prompts.question_generation import SYSTEM_PROMPT
 from .response_parser import InvalidAIResponse
 
+GEMINI_QUESTION_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "questions": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "question_text": {"type": "STRING"},
+                    "question_type": {"type": "STRING"},
+                    "options": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "id": {"type": "STRING"},
+                                "text": {"type": "STRING"}
+                            },
+                            "required": ["id", "text"]
+                        }
+                    },
+                    "correct_answer": {"type": "STRING"},
+                    "expected_concepts": {
+                        "type": "ARRAY",
+                        "items": {"type": "STRING"}
+                    },
+                    "evaluation_criteria": {
+                        "type": "ARRAY",
+                        "items": {"type": "STRING"}
+                    },
+                    "max_score": {"type": "INTEGER"}
+                },
+                "required": [
+                    "question_text",
+                    "question_type",
+                    "options",
+                    "correct_answer",
+                    "expected_concepts",
+                    "evaluation_criteria",
+                    "max_score"
+                ]
+            }
+        }
+    },
+    "required": ["questions"]
+}
+
 Text = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=2000)]
 OptionId = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]$", min_length=1, max_length=1)]
 
