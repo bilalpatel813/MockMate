@@ -1,18 +1,16 @@
 import { Card } from "../../components/ui/Card";
 import type { ResumeAnalysisResult } from "../../types/resume";
-
-export function ResumeAnalysisCard({ analysis }: { analysis: ResumeAnalysisResult }) {
-  const sections: [string, string[]][] = [
-    ["Skills", analysis.skills], ["Education", analysis.education], ["Experience", analysis.experience],
-    ["Projects", analysis.projects], ["Strengths", analysis.strengths], ["Missing skills", analysis.missing_skills],
-    ["Suggested topics", analysis.suggested_topics],
-  ];
-  return <Card className="space-y-4">
-    <h2 className="text-base font-bold">Resume Analysis</h2>
-    {analysis.summary && <p className="text-sm leading-relaxed">{analysis.summary}</p>}
-    {sections.map(([title, items]) => items.length > 0 && <section key={title} className="space-y-1">
-      <h3 className="text-sm font-bold">{title}</h3>
-      <ul className="list-disc pl-5 text-sm space-y-1">{items.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
-    </section>)}
-  </Card>;
+import { ResumeScoreCard } from "./ResumeScoreCard";
+import { SkillGapAnalysis } from "./SkillGapAnalysis";
+import { ImprovementRoadmap } from "./ImprovementRoadmap";
+export function ResumeAnalysisCard({analysis}:{analysis:ResumeAnalysisResult}) {
+ const legacy:[string,string[]][]=[["Skills",analysis.skills??[]],["Education",analysis.education??[]],["Experience",analysis.experience??[]],["Projects",analysis.projects??[]],["Strengths",analysis.strengths??[]],["Missing skills",analysis.missing_skills??[]],["Suggested topics",analysis.suggested_topics??[]]];
+ const advanced=typeof analysis.overall_score==="number"||!!analysis.skill_gaps?.length||!!analysis.project_evaluations?.length||!!analysis.ats_feedback?.length||!!analysis.recommendations?.length||!!analysis.learning_roadmap?.length||!!analysis.weaknesses?.length;
+ return <Card className="space-y-5 sm:space-y-6">
+  <header><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">MockMate · Resume intelligence</p><h2 className="mt-1 text-lg font-extrabold">Your resume report</h2>{analysis.target_role&&<p className="mt-1 text-xs text-slate-500">Target role: {analysis.target_role}</p>}</header>
+  {advanced&&typeof analysis.overall_score==="number"&&<ResumeScoreCard score={analysis.overall_score} breakdown={analysis.score_breakdown} targetRole={analysis.target_role}/>}
+  {analysis.summary&&<section className="space-y-2"><h3 className="text-sm font-bold">Professional snapshot</h3><p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{analysis.summary}</p></section>}
+  {advanced?<><>{analysis.weaknesses?.length ? <section><h3 className="mb-2 text-sm font-bold">Areas to improve</h3><ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{analysis.weaknesses.map((x,i)=><li key={i}>{x}</li>)}</ul></section>:null}</><SkillGapAnalysis gaps={analysis.skill_gaps} projects={analysis.project_evaluations} atsFeedback={analysis.ats_feedback}/><ImprovementRoadmap recommendations={analysis.recommendations} roadmap={analysis.learning_roadmap}/></>:<div className="rounded-xl border border-amber-300/50 bg-amber-50/70 p-3 dark:border-amber-400/20 dark:bg-amber-400/5"><p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Basic extraction report</p><p className="mt-1 text-xs leading-relaxed text-amber-800/80 dark:text-amber-200/70">This report contains extracted resume information. Target-role scoring, skill-gap evaluation and recommendations will appear after the backend returns the expanded report.</p></div>}
+  <div className="border-t border-violet-100 pt-4 dark:border-white/10"><h3 className="mb-3 text-sm font-bold">Extracted resume details</h3><div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{legacy.map(([title,items])=>items.length>0&&<section key={title} className="min-w-0 space-y-1.5"><h4 className="text-xs font-bold text-slate-700 dark:text-slate-200">{title}</h4><ul className="list-disc space-y-1 break-words pl-5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{items.map((item,i)=><li key={`${i}-${item}`}>{item}</li>)}</ul></section>)}</div></div>
+ </Card>;
 }

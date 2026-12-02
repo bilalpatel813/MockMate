@@ -1,0 +1,8 @@
+export interface RoadmapItem {priority?:string;title:string;reason?:string;action?:string;timeframe?:string}
+export function ImprovementRoadmap({recommendations=[],roadmap=[]}:{recommendations?:string[];roadmap?:RoadmapItem[]}) {
+ if(!recommendations.length&&!roadmap.length)return null;
+ return <section className="space-y-4">
+  {recommendations.length>0&&<div className="space-y-2"><h3 className="text-sm font-bold">Highest-impact improvements</h3><ol className="space-y-2">{recommendations.map((x,i)=><li key={i} className="flex gap-3 rounded-xl border border-violet-100 p-3 dark:border-white/10"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">{i+1}</span><p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{x}</p></li>)}</ol></div>}
+  {roadmap.length>0&&<div className="space-y-3"><h3 className="text-sm font-bold">Your improvement roadmap</h3>{roadmap.map((x,i)=><article key={`${x.title}-${i}`} className="rounded-xl border border-violet-100 p-3 dark:border-white/10"><div className="flex flex-wrap items-center gap-2"><b className="text-sm">{x.title}</b>{x.priority&&<span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:text-violet-300">{x.priority}</span>}{x.timeframe&&<span className="text-[10px] text-slate-500">{x.timeframe}</span>}</div>{x.reason&&<p className="mt-2 text-xs text-slate-500">{x.reason}</p>}{x.action&&<p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">Next action: {x.action}</p>}</article>)}</div>}
+ </section>;
+}
