@@ -1,7 +1,7 @@
 from typing import Annotated
 import re
 import logging
-
+import unicodedata
 logger = logging.getLogger(__name__)
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StringConstraints, model_validator
 
@@ -49,23 +49,28 @@ class ResumeAnalysisResult(BaseModel):
             raise ValueError("Score breakdown values must be between 0 and 100")
         return self
 
-def has_source_excerpts(result, resume_text):
-    def normalize(value):
-        return re.sub(r"\s+", " ", value).strip().casefold()
+def normalize_text(value):
+    value = unicodedata.normalize("NFKC", value)
+    value = value.casefold()
+    # Ignore punctuation, whitespace and formatting differences.
+    return "".join(
+        char for char in value
+        if char.isalnum()
+    )
 
-    source = normalize(resume_text)
-    failed_fields = []
+
+def has_source_excerpts(result, resume_text):
+    source = normalize_text(resume_text)
 
     for name in ("skills", "education", "experience", "projects"):
-        for index, value in enumerate(getattr(result, name)):
-            if normalize(value) not in source:
-                failed_fields.append(f"{name}[{index}]")
+        for value in getattr(result, name):
+            normalized = normalize_text(value)
 
-    if failed_fields:
-        logger.warning(
-            "Resume source validation failed: %s",
-            ", ".join(failed_fields),
-        )
-        return False
+            if not normalized or normalized not in source:
+                logger.warning(
+                    "Resume source validation failed: %s",
+                    name,
+                )
+                return False
 
     return True
