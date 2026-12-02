@@ -47,13 +47,18 @@ class ResumeAnalysisResult(BaseModel):
             raise ValueError("Score breakdown values must be between 0 and 100")
         return self
 
-
 def has_source_excerpts(result, resume_text):
     def normalize(value):
         return re.sub(r"\s+", " ", value).strip().casefold()
 
     source = normalize(resume_text)
-    values = [result.summary] if result.summary else []
-    for name in ("skills", "education", "experience", "projects", "strengths", "missing_skills"):
-        values.extend(getattr(result, name))
-    return all(normalize(value) and normalize(value) in source for value in values)
+
+    # Only extracted candidate facts must be directly supported
+    # by text in the uploaded resume.
+    for name in ("skills", "education", "experience", "projects"):
+        for value in getattr(result, name):
+            if normalize(value) not in source:
+                return False
+
+    return True
+
