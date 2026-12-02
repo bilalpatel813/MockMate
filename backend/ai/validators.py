@@ -1,6 +1,8 @@
 from typing import Annotated
 import re
+import logging
 
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StringConstraints, model_validator
 
 Item = Annotated[str, StringConstraints(strict=True, max_length=2000)]
@@ -52,13 +54,18 @@ def has_source_excerpts(result, resume_text):
         return re.sub(r"\s+", " ", value).strip().casefold()
 
     source = normalize(resume_text)
+    failed_fields = []
 
-    # Only extracted candidate facts must be directly supported
-    # by text in the uploaded resume.
     for name in ("skills", "education", "experience", "projects"):
-        for value in getattr(result, name):
+        for index, value in enumerate(getattr(result, name)):
             if normalize(value) not in source:
-                return False
+                failed_fields.append(f"{name}[{index}]")
+
+    if failed_fields:
+        logger.warning(
+            "Resume source validation failed: %s",
+            ", ".join(failed_fields),
+        )
+        return False
 
     return True
-
