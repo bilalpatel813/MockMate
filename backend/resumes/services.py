@@ -41,27 +41,27 @@ def extract_pdf(file):
             parts = []
             size = 0
             for page in doc:
-                text = page.get_text("text").replace("\x00", "")
-                size += len(text) + bool(parts)
+                page_text = page.get_text("text").replace("\x00", "")
+                size += len(page_text) + bool(parts)
                 if size > MAX_TEXT_CHARS:
                     raise serializers.ValidationError("Extracted PDF text exceeds 100,000 characters.")
-                parts.append(text)
+                parts.append(page_text)
     except serializers.ValidationError:
         raise
     except (pymupdf.FileDataError, pymupdf.EmptyFileError, RuntimeError, ValueError, OSError) as exc:
         raise serializers.ValidationError("PDF is invalid or unreadable.") from exc
-    text = "\n".join(parts).strip()
-    if not text:
+    extracted = "\n".join(parts).strip()
+    if not extracted:
         raise serializers.ValidationError("PDF does not contain extractable text.")
-    return text
+    return extracted
 
 
-def create_resume(user, file, extracted_text):
+def create_resume(user, file, extracted_text, target_role="General Software Developer"):
     resume = Resume(user=user, file=file, extracted_text=extracted_text)
     try:
         with transaction.atomic():
             resume.save()
-            ResumeAnalysis.objects.create(resume=resume)
+            ResumeAnalysis.objects.create(resume=resume, target_role=target_role)
     except Exception:
         if resume.file and resume.file.name and getattr(resume.file, "_committed", False):
             resume.file.storage.delete(resume.file.name)
@@ -73,6 +73,18 @@ def _source_hash(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _as_gap_items(values):
+    return [{"skill": value, "status": "not_found"} for value in values]
+
+
+def _as_project_items(values):
+    return [{"name": f"Project {index + 1}", "assessment": value} for index, value in enumerate(values)]
+
+
+def _as_roadmap_items(values):
+    return [{"title": value} for value in values]
+
+
 def process_resume(resume_id, user):
     with transaction.atomic():
         resume = Resume.objects.select_for_update().get(pk=resume_id, user=user)
@@ -81,8 +93,11 @@ def process_resume(resume_id, user):
         if analysis.analysis_status == ProcessingStatus.COMPLETED and analysis.source_hash == source_hash:
             return resume
         stale_after = timedelta(seconds=max(settings.GEMINI_TIMEOUT_SECONDS * 2 + 30, 120))
-        if (resume.processing_status == ProcessingStatus.PROCESSING and resume.processing_started_at
-                and resume.processing_started_at > timezone.now() - stale_after):
+        if (
+            resume.processing_status == ProcessingStatus.PROCESSING
+            and resume.processing_started_at
+            and resume.processing_started_at > timezone.now() - stale_after
+        ):
             return resume
         attempt = uuid.uuid4()
         resume.processing_status = ProcessingStatus.PROCESSING
@@ -93,13 +108,20 @@ def process_resume(resume_id, user):
         analysis.error_code = ""
         analysis.source_hash = ""
         analysis.summary = ""
-        for name in ("skills", "education", "experience", "projects", "strengths", "missing_skills", "suggested_topics"):
+        for name in (
+            "skills", "education", "experience", "projects", "strengths",
+            "missing_skills", "suggested_topics", "weaknesses", "skill_gaps",
+            "project_evaluations", "ats_feedback", "recommendations", "learning_roadmap",
+        ):
             setattr(analysis, name, [])
+        analysis.overall_score = None
+        analysis.score_breakdown = {}
         analysis.save()
         text = resume.extracted_text
+        target_role = analysis.target_role or "General Software Developer"
 
     try:
-        result = analyze_resume(text)
+        result = analyze_resume(text, target_role=target_role)
         error = ""
     except GeminiNotConfigured:
         result, error = None, "not_configured"
@@ -108,21 +130,14 @@ def process_resume(resume_id, user):
     except (TimeoutError, httpx.TimeoutException):
         result, error = None, "timeout"
     except APIError as exc:
-        logger.error(
-          "Gemini API failure: code=%s, error=%s",
-           exc.code,
-           str(exc)[:1500],
-        )
-
+        logger.error("Gemini API failure: code=%s, error=%s", exc.code, str(exc)[:1500])
         result = None
-
         error = (
-           "quota_exceeded" if exc.code == 429
+            "quota_exceeded" if exc.code == 429
             else "timeout" if exc.code in (408, 504)
             else "provider_error"
-         )
+        )
     except Exception as exc:
-        # Do not log provider messages, response bodies, resume text, or credentials.
         logger.warning("Resume analysis failed: %s", type(exc).__name__)
         result, error = None, "provider_error"
 
@@ -137,8 +152,16 @@ def process_resume(resume_id, user):
             resume.processing_status = analysis.analysis_status = ProcessingStatus.FAILED
             analysis.error_code = error
         else:
-            for name, value in result.model_dump().items():
-                setattr(analysis, name, value)
+            values = result.model_dump()
+            for name in (
+                "summary", "skills", "education", "experience", "projects", "strengths",
+                "missing_skills", "suggested_topics", "overall_score", "score_breakdown",
+                "weaknesses", "ats_feedback", "recommendations",
+            ):
+                setattr(analysis, name, values[name])
+            analysis.skill_gaps = _as_gap_items(values["skill_gaps"])
+            analysis.project_evaluations = _as_project_items(values["project_evaluations"])
+            analysis.learning_roadmap = _as_roadmap_items(values["learning_roadmap"])
             resume.processing_status = analysis.analysis_status = ProcessingStatus.COMPLETED
             analysis.source_hash = source_hash
         resume.processing_attempt = None
