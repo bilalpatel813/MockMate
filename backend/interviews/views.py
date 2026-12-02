@@ -5,8 +5,10 @@ from rest_framework import serializers
 from rest_framework.views import APIView
 
 from common.responses import success_response
+from questions.serializers import CandidateQuestionSerializer
+from questions.services import get_current_question
 from .models import Interview, InterviewStatus
-from .serializers import CandidateQuestionSerializer, InterviewCreateSerializer, InterviewReportSerializer, InterviewSerializer
+from .serializers import InterviewCreateSerializer, InterviewReportSerializer, InterviewSerializer
 from .services import InterviewConflict, complete_interview, generate_interview, start_interview
 
 InterviewResponse = inline_serializer(name="InterviewResponse", fields={"data": InterviewSerializer()})
@@ -64,7 +66,7 @@ class InterviewQuestionsView(APIView):
         interview = get_object_or_404(Interview, pk=interview_id, user=request.user)
         if interview.status != InterviewStatus.IN_PROGRESS:
             raise InterviewConflict("Start the interview before requesting a question.")
-        question = interview.questions.filter(answer__isnull=True).order_by("order").first()
+        question = get_current_question(interview)
         return success_response({"question": CandidateQuestionSerializer(question).data if question else None})
 
 

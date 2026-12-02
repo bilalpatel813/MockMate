@@ -86,7 +86,8 @@ def generate_interview(interview_id, user):
 
     try:
         generated = generate_questions(candidate_context(interview), interview.total_questions, interview.interview_mode)
-        error = ""    except GeminiNotConfigured:
+        error = ""
+    except GeminiNotConfigured:
         logger.exception("Gemini API key is not configured")
         generated, error = None, "not_configured"
 

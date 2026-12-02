@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from questions.serializers import CandidateQuestionSerializer, QuestionOptionSerializer  # noqa: F401
 from resumes.models import Resume
 from .models import Interview, InterviewReport, Role
 
@@ -37,20 +38,6 @@ class InterviewSerializer(serializers.ModelSerializer):
         model = Interview
         fields = ("id", "resume", "role", "custom_role", "experience_level", "interview_mode", "category", "difficulty", "total_questions", "status", "generation_status", "generation_error", "started_at", "completed_at", "question_count")
         read_only_fields = fields
-
-
-class QuestionOptionSerializer(serializers.Serializer):
-    id = serializers.CharField(read_only=True)
-    text = serializers.CharField(read_only=True)
-
-
-class CandidateQuestionSerializer(serializers.Serializer):
-    id = serializers.UUIDField(read_only=True)
-    question_text = serializers.CharField(read_only=True)
-    question_type = serializers.ChoiceField(choices=["MCQ", "TEXT"], read_only=True)
-    options = QuestionOptionSerializer(many=True, read_only=True)
-    max_score = serializers.IntegerField(read_only=True)
-    order = serializers.IntegerField(read_only=True)
 
 
 class InterviewReportSerializer(serializers.ModelSerializer):

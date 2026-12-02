@@ -38,6 +38,18 @@
 - `GET /api/reports/dashboard/` summarizes only owned completed interviews with reports. Scores are percentages, category performance is weighted by maximum score, and unavailable scores are null; invalid category entries are omitted.
 - `GET /api/interviews/history/` lists owned interviews of all statuses with exact role, mode, difficulty, status and `completed_at` calendar-date filters. Page size defaults to 20 and is capped at 100. Details and response fields are in `API_CONTRACT.md`.
 
+## Questions App
+
+- `backend/questions` now holds the full app: the UUID `Question` model and migration, Django admin (`admin.py`), the candidate-facing serializers (`serializers.py`), the `get_current_question` service (`services.py`) and tests (`tests.py`).
+- `CandidateQuestionSerializer` and `QuestionOptionSerializer` moved from `interviews` to `questions`; `interviews.serializers` still re-exports them and API responses and OpenAPI component names are unchanged. The questions endpoint uses `get_current_question`.
+- Candidate responses never include `correct_answer`, `expected_concepts` or `evaluation_criteria`; a test asserts this.
+- No new endpoints were added; `docs/openapi.yaml` is unchanged.
+
+## Fixes
+
+- Fixed a syntax error in `interviews/services.py` (`generate_interview`) that stopped Django from starting.
+- Added the missing `answers/__init__.py` and `answers/migrations/__init__.py`. Without them the answers migration was not discovered and `migrate` would not create its tables. Databases created while it was undiscovered must be reconciled as described under Remaining.
+
 ## Remaining
 
 - Voice is future scope.
@@ -46,8 +58,7 @@
 
 ## Verification
 
-- Earlier verification passed 60 Django tests on in-memory SQLite, including interview configuration, generation validation, failures, retries, ownership and candidate response privacy. Gemini calls were mocked. This count predates the answer, report and analytics flows.
-- The focused answer, report and analytics tests could not be run during this documentation update because Django was not installed in the available Python environment.
-- Earlier Django system checks passed, migration drift check found no changes, and all then-discovered migrations applied to a fresh in-memory SQLite database.
-- `docs/openapi.yaml` was previously regenerated and validated with drf-spectacular warnings treated as errors; the snapshot predates the answer, report, dashboard and history endpoints.
+- 100 Django tests pass on in-memory SQLite (`python manage.py test --settings=config.test_settings`), covering accounts, profiles, resumes, interviews, generation, answers, reports, analytics and questions. Gemini calls were mocked.
+- Django system check passes and `makemigrations --check` reports no changes. `answers` and `questions` migrations are now discovered.
+- `python manage.py spectacular --validate` passes and its output is identical to the checked-in `docs/openapi.yaml`.
 - PostgreSQL migration and concurrent row-lock behavior were not tested because no PostgreSQL server was available. Live Gemini connectivity was not tested. The tests simulate superseded attempts but do not establish real concurrent behavior.

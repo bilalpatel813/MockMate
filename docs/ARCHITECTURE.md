@@ -8,7 +8,9 @@ MockMate is a modular Django monolith. React is a separate client and communicat
 - `backend/accounts`: UUID email-based user, authentication, password recovery and token revocation.
 - `backend/profiles`: one-to-one candidate profile and authenticated private image delivery.
 - `backend/resumes`: private PDF ingestion, extraction, ownership checks and persisted analysis status.
-- `backend/interviews`, `questions`: owner-scoped interview setup, question generation and question storage.
+- `backend/interviews`: owner-scoped interview setup, generation, start, completion, reports and analytics.
+- `backend/questions`: UUID question model, admin, candidate-facing serializers (no answer keys) and the current-question service.
+- `backend/answers`: answers, evaluations and evaluation attempts, scoring and the answer endpoint.
 - `backend/ai`: Gemini client, untrusted-input prompts, response parser and Pydantic validation.
 - `backend/common`: response and error conventions, ownership permission, constants and upload validator.
 
@@ -18,7 +20,7 @@ SimpleJWT refresh tokens are rotated and blacklisted on use; access tokens used 
 
 Resume extraction runs with PyMuPDF and analysis calls Gemini synchronously without Celery or Redis. Each successful analysis is cached against a hash of the extracted text. A database row lock and per-attempt identifier prevent concurrent or stale attempts from overwriting newer work; a processing attempt older than `max(2 * GEMINI_TIMEOUT_SECONDS + 30, 120)` seconds can be retried. These concurrency semantics require PostgreSQL and have not been verified against a live PostgreSQL instance here. Text is sent to Google Gemini, so operators must meet applicable consent and privacy obligations. The prompt treats resume text as untrusted, and output is schema-checked and checked for literal supporting excerpts, but neither measure can guarantee semantic truth or eliminate prompt injection.
 
-Question generation calls Gemini synchronously, validates the requested mode, count and structure, and persists a complete batch atomically. Candidate responses omit stored answer keys and evaluation metadata. Answer submission, evaluation, grading, progression, reports and voice interviews are future scope.
+Question generation calls Gemini synchronously, validates the requested mode, count and structure, and persists a complete batch atomically. Candidate responses omit stored answer keys and evaluation metadata. Answer submission, evaluation, grading, progression and reports are implemented; voice interviews are future scope.
 
 ## Setup
 
